@@ -1,0 +1,233 @@
+{
+  "periodo": "2027-1",
+  "modalidad": "Presencial",
+  "inicio": "2027-02-08",
+  "fin": "2027-06-04",
+  "fuente": "Calendario de actividades académicas FPESF-1.2-4, Acta 522 del 11-nov-2026",
+  "eventos": [
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Matrícula académica (estudiantes antiguos)",
+      "detalle": "Incluye electivas de Bienestar. No requiere matrícula financiera.",
+      "desde": "2026-12-15",
+      "hasta": "2026-12-31"
+    },
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Matrícula financiera con 10% de descuento",
+      "detalle": "Pronto pago. El descuento se mantiene hasta el 8 de febrero para tecnólogos que pasan al ciclo profesional.",
+      "desde": "2026-12-15",
+      "hasta": "2026-12-31"
+    },
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Matrícula financiera ordinaria",
+      "detalle": "Sin descuento.",
+      "desde": "2027-01-01",
+      "hasta": "2027-01-12"
+    },
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Matrícula financiera extraordinaria (10%)",
+      "detalle": "Recargo del 10% por pagar tarde.",
+      "desde": "2027-01-13",
+      "hasta": "2027-01-27"
+    },
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Matrícula financiera extraordinaria (15%)",
+      "detalle": "Recargo del 15%. Última oportunidad de pago.",
+      "desde": "2027-01-28",
+      "hasta": "2027-02-13"
+    },
+    {
+      "categoria": "MATRICULA",
+      "titulo": "Eliminación de matrículas no legalizadas",
+      "detalle": "Si no pagaste, te sacan del semestre.",
+      "desde": "2027-02-13",
+      "hasta": "2027-02-13"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Solicitud de validación por suficiencia",
+      "detalle": null,
+      "desde": "2027-01-18",
+      "hasta": "2027-02-06"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Adición de asignaturas",
+      "detalle": null,
+      "desde": "2027-02-08",
+      "hasta": "2027-02-13"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Aplazamiento del semestre y de asignaturas",
+      "detalle": null,
+      "desde": "2027-02-15",
+      "hasta": "2027-02-19"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Cancelación de semestre, asignaturas y electivas",
+      "detalle": "Sin reembolso.",
+      "desde": "2027-02-22",
+      "hasta": "2027-02-27"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Cancelación extraordinaria de semestre o asignaturas",
+      "detalle": "Pago del 40% de los derechos pecuniarios de la asignatura o semestre.",
+      "desde": "2027-05-18",
+      "hasta": "2027-05-21"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Convocatoria para movilidad estudiantil",
+      "detalle": "Aplica para el segundo semestre de 2027.",
+      "desde": "2027-01-13",
+      "hasta": "2027-02-26"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Publicación de seleccionados para movilidad",
+      "detalle": "Aplica para el segundo semestre de 2027.",
+      "desde": "2027-03-15",
+      "hasta": "2027-03-15"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Ubicación de estudiantes en práctica empresarial",
+      "detalle": "Modalidad profesional.",
+      "desde": "2027-01-18",
+      "hasta": "2027-02-05"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Reclamos sobre resultados - Primer previo",
+      "detalle": "Después de esta fecha no se registra ninguna corrección.",
+      "desde": "2027-03-29",
+      "hasta": "2027-04-02"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Reclamos sobre resultados - Segundo previo",
+      "detalle": "Después de esta fecha no se registra ninguna corrección.",
+      "desde": "2027-04-26",
+      "hasta": "2027-04-30"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Reclamos sobre resultados - Tercera nota",
+      "detalle": "Después de esta fecha no se registra ninguna corrección.",
+      "desde": "2027-05-17",
+      "hasta": "2027-05-21"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Reclamos sobre resultados - Examen final",
+      "detalle": null,
+      "desde": "2027-06-01",
+      "hasta": "2027-06-11"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Cierre de reclamos y correcciones del semestre",
+      "detalle": "Última fecha para corregir notas o paz y salvo financiero.",
+      "desde": "2027-06-14",
+      "hasta": "2027-06-14"
+    },
+    {
+      "categoria": "TRAMITE",
+      "titulo": "Solicitud de pólizas",
+      "detalle": null,
+      "desde": "2027-06-17",
+      "hasta": "2027-06-19"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Primer previo (25%)",
+      "detalle": "Prueba ordinaria.",
+      "desde": "2027-03-08",
+      "hasta": "2027-03-12"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Diferidos del primer previo",
+      "detalle": null,
+      "desde": "2027-03-15",
+      "hasta": "2027-03-19"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Segundo previo (25%)",
+      "detalle": "Prueba ordinaria.",
+      "desde": "2027-04-12",
+      "hasta": "2027-04-16"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Diferidos del segundo previo",
+      "detalle": null,
+      "desde": "2027-04-19",
+      "hasta": "2027-04-23"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Tercera nota (20%)",
+      "detalle": null,
+      "desde": "2027-05-11",
+      "hasta": "2027-05-14"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Exámenes finales (30%)",
+      "detalle": "El martes 8 se aplica el examen del lunes.",
+      "desde": "2027-06-01",
+      "hasta": "2027-06-08"
+    },
+    {
+      "categoria": "EVALUACION",
+      "titulo": "Habilitación de asignaturas perdidas",
+      "detalle": null,
+      "desde": "2027-06-10",
+      "hasta": "2027-06-12"
+    },
+    {
+      "categoria": "PERIODO",
+      "titulo": "Periodo académico 2027-1",
+      "detalle": "Inicio y finalización del semestre.",
+      "desde": "2027-02-08",
+      "hasta": "2027-06-04"
+    },
+    {
+      "categoria": "PERIODO",
+      "titulo": "Desarrollo de electivas de Bienestar",
+      "detalle": null,
+      "desde": "2027-02-15",
+      "hasta": "2027-05-29"
+    },
+    {
+      "categoria": "INSTITUCIONAL",
+      "titulo": "Inducción con estudiantes nuevos",
+      "detalle": "Técnicos y tecnologías.",
+      "desde": "2027-02-02",
+      "hasta": "2027-02-05"
+    },
+    {
+      "categoria": "INSTITUCIONAL",
+      "titulo": "Inducción estudiantes de séptimo semestre",
+      "detalle": null,
+      "desde": "2027-02-24",
+      "hasta": "2027-02-24"
+    },
+    {
+      "categoria": "INSTITUCIONAL",
+      "titulo": "Evaluación de los profesores por estudiantes",
+      "detalle": "No te la saltes: a veces tranca las notas.",
+      "desde": "2027-05-17",
+      "hasta": "2027-05-25"
+    }
+  ]
+}

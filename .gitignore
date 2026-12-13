@@ -1,0 +1,15 @@
+# Carpetas locales de herramientas; solo se publica .github
+.*/
+!.github/
+target/
+dist/
+node_modules/
+.dev.vars
+build/
+out/
+*.iml
+nbproject/private/
+.classpath
+.project
+settings.json
+*.log

@@ -1,0 +1,10 @@
+name: Proponer una idea
+description: Algo que te gustaría que hiciera
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Qué te gustaría y para qué te serviría
+    validations:
+      required: true

@@ -1,0 +1,8 @@
+{
+  "name": "fesc-watch-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
