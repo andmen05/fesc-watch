@@ -1,5 +1,14 @@
 # Cambios
 
+## Bot de Telegram (2026-12-13)
+
+No hay que actualizar la app.
+
+- Entregas agrupadas por urgencia (hoy, mañana, 7 días, más adelante), con enlace al aula y cuánto falta.
+- Fechas FESC separadas entre lo que está en curso y lo que viene.
+- Botones según estés vinculado o no, y `/ayuda` con todo lo que hace el bot.
+- `/start` ya no genera otro código si la app está vinculada: para eso está `/codigo`.
+
 ## 1.0.0
 
 Primera versión pública.

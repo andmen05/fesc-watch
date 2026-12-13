@@ -39,7 +39,7 @@ function montar() {
     { message: { text, chat: { id, type: 'private', first_name: 'Ana' } } },
     { 'x-telegram-bot-api-secret-token': firma });
   const codigo = async id => {
-    await escribir('/start', id);
+    await escribir('/codigo', id);
     return enviados.at(-1).text.match(/[A-Z2-9]{4}-[A-Z2-9]{4}/)[0];
   };
   const vincular = async id => {
@@ -147,7 +147,7 @@ conReloj('el ultimo dia de matricula llega a las 7 a. m., una vez y con las entr
   const { text } = b.enviados[0];
   assert.match(text, /ÚLTIMO DÍA: Matrícula financiera con 10%/);
   assert.match(text, /Mañana: Matrícula financiera ordinaria/);
-  assert.match(text, /Para hoy\n/);
+  assert.match(text, />Para hoy</);
   assert.doesNotMatch(text, /Para luego/);
 });
 
@@ -184,6 +184,44 @@ conReloj('comandos: pendientes propios, semana y fechas', async () => {
   assert.doesNotMatch(b.enviados.at(-1).text, /Taller/);
   await b.escribir('/fechas', 3);
   assert.match(b.enviados.at(-1).text, /Próximas fechas FESC[^]*Matrícula financiera ordinaria/);
+});
+
+conReloj('agrupa por urgencia, escapa lo ajeno y cabe en un mensaje', async () => {
+  const b = montar();
+  aLas('2026-12-13T15:00:00Z');
+  const auth = await b.vincular();
+  await b.pedir('PUT', '/pendientes', { entregas: [
+    { ...entrega(enHoras(5), 'a'), titulo: 'A <b> & "B"' }, entrega(enHoras(24), 'b'), entrega(enHoras(80), 'c'), entrega(enHoras(400), 'd'),
+  ] }, auth);
+  await b.escribir('/pendientes');
+  const { text } = b.enviados.at(-1);
+  assert.match(text, /HOY[^]*MAÑANA[^]*PRÓXIMOS 7 DÍAS[^]*MÁS ADELANTE/);
+  assert.match(text, />A &lt;b&gt; &amp; &quot;B&quot;<\/a>/);
+  await b.pedir('POST', '/avisos', { texto: '📌 Nueva <x>\nCálculo & más\nhttps://www.virtual.fesc.edu.co/moodle/a?b=1&c=2' }, auth);
+  assert.equal(b.enviados.at(-1).text, '<b>📌 Nueva &lt;x&gt;</b>\nCálculo &amp; más\n'
+    + '<a href="https://www.virtual.fesc.edu.co/moodle/a?b=1&amp;c=2">🔗 Abrir en el aula</a>');
+
+  // peor caso: lista llena con textos larguísimos, cada día del semestre
+  for (let dia = Date.parse('2026-12-13T12:00:00Z'); dia < Date.parse('2027-06-10'); dia += 86_400_000) {
+    mock.timers.setTime(dia);
+    await b.pedir('PUT', '/pendientes', { entregas: Array.from({ length: 12 }, (_, i) => (
+      { ...entrega(enHoras(50 + i), `x${i}`), titulo: 'T'.repeat(200), curso: 'C'.repeat(120) })) }, auth);
+    for (const orden of ['/semana', '/fechas']) {
+      await b.escribir(orden);
+      const visible = b.enviados.at(-1).text.replace(/<[^>]+>/g, '');
+      assert.ok(visible.length <= 4096, `${orden} ${new Date(dia).toISOString()}: ${visible.length}`);
+    }
+  }
+});
+
+conReloj('/start ya vinculado muestra el menú en vez de otro código', async () => {
+  const b = montar();
+  await b.escribir('/start');
+  assert.match(b.enviados.at(-1).text, /Tu código/);
+  await b.vincular();
+  await b.escribir('/start');
+  assert.match(b.enviados.at(-1).text, /Tu app está vinculada/);
+  assert.equal(b.DB.db.prepare('SELECT count(*) n FROM codigos').get().n, 0);
 });
 
 test('/desvincular borra los datos e invalida la app', async () => {

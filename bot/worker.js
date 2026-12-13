@@ -6,12 +6,16 @@ import calendario from '../src/main/resources/calendario/2027-1.json' with { typ
 const AULA = 'https://www.virtual.fesc.edu.co/moodle/';
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I/L
 const MINUTOS_CODIGO = 10;
-const BOTON = '🔑 Generar código';
-const BOTONES = { '📝 Pendientes': '/pendientes', '🗓️ Semana': '/semana', '📅 Fechas FESC': '/fechas', [BOTON]: '/codigo' };
-const TECLADO = {
-  keyboard: [['📝 Pendientes', '🗓️ Semana'], ['📅 Fechas FESC', BOTON]].map(f => f.map(text => ({ text }))),
-  resize_keyboard: true,
+const BOTONES = {
+  '📝 Pendientes': '/pendientes', '🗓️ Semana': '/semana', '📅 Fechas FESC': '/fechas',
+  '❓ Ayuda': '/ayuda', '🔑 Vincular la app': '/codigo',
+  '🔑 Generar código': '/codigo', // botón anterior: sigue en los chats que no han recibido el teclado nuevo
 };
+const teclado = (...filas) => ({ reply_markup: {
+  keyboard: filas.map(f => f.map(text => ({ text }))), resize_keyboard: true,
+} });
+const CON_VINCULO = teclado(['📝 Pendientes', '🗓️ Semana'], ['📅 Fechas FESC', '❓ Ayuda']);
+const SIN_VINCULO = teclado(['🔑 Vincular la app'], ['📅 Fechas FESC', '❓ Ayuda']);
 const MAX_MENSAJES = 40; // por ejecución: el plan gratis permite 50 fetch y 50 consultas D1
 
 export default {
@@ -76,8 +80,12 @@ async function telegram(env, metodo, cuerpo) {
   return r.json();
 }
 
-const enviar = (env, chat, texto, extra = {}) => telegram(env, 'sendMessage', {
-  chat_id: chat, text: texto.slice(0, 4000), link_preview_options: { is_disabled: true }, ...extra,
+const escapar = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const corto = (s, max) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
+
+/** `html` ya viene con lo ajeno pasado por escapar(). No se recorta aquí: cortaría una etiqueta. */
+const enviar = (env, chat, html, extra = {}) => telegram(env, 'sendMessage', {
+  chat_id: chat, text: html, parse_mode: 'HTML', link_preview_options: { is_disabled: true }, ...extra,
 });
 
 /** Registra el webhook de este mismo Worker. Repetirlo no cambia nada. */
@@ -92,6 +100,7 @@ async function configurar(req, env) {
       { command: 'pendientes', description: 'Tus entregas, de la más urgente a la menos' },
       { command: 'semana', description: 'Entregas y fechas de los próximos 7 días' },
       { command: 'fechas', description: 'Matrícula, previos y trámites de la FESC' },
+      { command: 'ayuda', description: 'Qué puedo hacer y cuándo te escribo' },
       { command: 'codigo', description: 'Vincular la app FESC Watch' },
       { command: 'desvincular', description: 'Borrar tus datos del bot' },
     ] });
@@ -108,37 +117,55 @@ async function webhook(req, env) {
 
   const chat = String(m.chat.id);
   const orden = BOTONES[m.text.trim()] ?? m.text.trim();
-  if (orden.startsWith('/start') || orden === '/codigo') {
-    await darCodigo(env, chat, m.chat.first_name || 'tu chat');
+  const vinculado = !!await env.DB.prepare('SELECT 1 AS si FROM vinculos WHERE chat_id = ?').bind(chat).first();
+  const menu = vinculado ? CON_VINCULO : SIN_VINCULO;
+  if (orden === '/codigo' || (orden.startsWith('/start') && !vinculado)) {
+    await darCodigo(env, chat, m.chat.first_name || 'tu chat', menu);
   } else if (orden === '/desvincular') {
     await borrar(env, chat);
-    await enviar(env, chat, 'Listo: te desvinculé y borré tus entregas guardadas.');
+    await enviar(env, chat, '👋 <b>Desvinculado</b>\n\nBorré tus entregas y ya no te enviaré avisos.', SIN_VINCULO);
   } else if (orden === '/pendientes' || orden === '/semana') {
-    await responderEntregas(env, chat, orden === '/semana');
+    if (vinculado) await responderEntregas(env, chat, orden === '/semana');
+    else {
+      await enviar(env, chat, '🔒 <b>Primero vincula la app</b>\n\nToca <b>🔑 Vincular la app</b> y te doy un código. '
+        + 'Mientras tanto puedes ver las fechas de la FESC.', menu);
+    }
   } else if (orden === '/fechas') {
-    const lista = proximasFechas(local(ahora()).dia);
-    await enviar(env, chat, lista.length ? `📅 Próximas fechas FESC\n\n${lista.join('\n\n')}`
-      : 'No tengo fechas oficiales próximas.', { reply_markup: TECLADO });
+    await enviar(env, chat, proximasFechas(local(ahora()).dia), menu);
   } else {
-    await enviar(env, chat, 'Puedo mostrarte:\n/pendientes: tus entregas\n/semana: los próximos 7 días\n'
-      + '/fechas: matrícula, previos y trámites\n\n/codigo vincula la app y /desvincular borra tus datos.',
-    { reply_markup: TECLADO });
+    await enviar(env, chat, ayuda(vinculado), menu);
   }
   return json({ ok: true });
 }
 
-async function darCodigo(env, chat, nombre) {
+const ayuda = vinculado => `👋 <b>FESC Watch</b>
+${vinculado ? '✅ Tu app está vinculada.' : '🔑 Aún no vinculas la app: usa /codigo.'}
+
+<b>Consultar</b>
+📝 /pendientes: todas tus entregas
+🗓️ /semana: los próximos 7 días
+📅 /fechas: matrícula, previos y trámites
+
+<b>Te escribo solo</b>
+⏰ 48, 24, 6 y 1 h antes de cada entrega
+☀️ 7 a. m., si hay algo para hoy
+🗓️ Domingo 7 p. m., con tu semana
+
+<b>Tu cuenta</b>
+🔑 /codigo: ${vinculado ? 'vincular otro PC (reemplaza al actual)' : 'vincular la app'}
+🗑️ /desvincular: borrar tus datos`;
+
+async function darCodigo(env, chat, nombre, menu) {
   const codigo = aleatorio(8);
   await env.DB.prepare(
     'INSERT OR REPLACE INTO codigos (chat_id, codigo, nombre, vence) VALUES (?, ?, ?, ?)',
   ).bind(chat, codigo, nombre, ahora() + MINUTOS_CODIGO * 60).run();
   await enviar(env, chat,
-    `Tu código es:\n\n${codigo.slice(0, 4)}-${codigo.slice(4)}\n\n`
-    + `Escríbelo en FESC Watch → Ajustes → Telegram. Vence en ${MINUTOS_CODIGO} minutos y sirve una sola vez. `
-    + 'No se lo pases a nadie.\n\n'
-    + 'Proyecto estudiantil, no oficial de la FESC. Aquí solo se guardan tus entregas pendientes '
-    + '(materia, título, enlace y fecha), nunca tu contraseña del aula.',
-    { reply_markup: TECLADO });
+    `🔑 <b>Tu código</b> (tócalo para copiarlo)\n\n<code>${codigo.slice(0, 4)}-${codigo.slice(4)}</code>\n\n`
+    + '1. Abre FESC Watch en tu PC\n2. Entra a <b>Ajustes → Telegram</b>\n3. Pega el código\n\n'
+    + `⏳ Vence en ${MINUTOS_CODIGO} minutos y sirve una sola vez. No se lo pases a nadie.\n\n`
+    + '<i>Proyecto estudiantil, no oficial de la FESC. Solo guardo tus entregas pendientes '
+    + '(materia, título, enlace y fecha), nunca tu contraseña del aula.</i>', menu);
 }
 
 function aleatorio(largo) {
@@ -170,7 +197,8 @@ async function vincular(req, env) {
     env.DB.prepare('INSERT OR REPLACE INTO vinculos (chat_id, secreto_hash) VALUES (?, ?)')
       .bind(fila.chat_id, await sha256(secreto)),
   ]);
-  await enviar(env, fila.chat_id, '✅ FESC Watch vinculado. Te recordaré tus entregas aunque el PC esté apagado.');
+  await enviar(env, fila.chat_id, '✅ <b>¡Listo, quedó vinculado!</b>\n\n'
+    + 'Te recordaré tus entregas aunque el PC esté apagado.\n\n👇 Usa los botones para consultar cuando quieras.', CON_VINCULO);
   return json({ secreto, nombre: fila.nombre });
 }
 
@@ -220,7 +248,12 @@ async function guardarPendientes(chat, req, env) {
 async function reenviarAvisos(chat, req, env) {
   const { texto } = await leer(req);
   if (typeof texto !== 'string' || !texto.trim()) throw new Invalido('Aviso vacío');
-  const r = await enviar(env, chat, texto);
+  // cada aviso llega como título, detalle y enlace en líneas aparte
+  const html = texto.slice(0, 4000).split('\n\n').map(aviso => aviso.split('\n').map((linea, i) => {
+    if (i === 0) return `<b>${escapar(linea)}</b>`;
+    return linea.startsWith(AULA) ? enlace(linea, '🔗 Abrir en el aula') : escapar(linea);
+  }).join('\n')).join('\n\n');
+  const r = await enviar(env, chat, html);
   return json({ ok: r.ok }, r.ok ? 200 : 502);
 }
 
@@ -243,8 +276,9 @@ async function recordar(env, t) {
     let r;
     try {
       r = await enviar(env, e.chat_id,
-        `⏰ Vence en menos de ${e.umbral} h\n${e.curso}\n${e.titulo}\n${fechaHora(e.due)}${e.url ? `\n${e.url}` : ''}`
-        + '\n\nSi ya la entregaste, abre la app para actualizar.');
+        `${e.umbral <= 6 ? '🔴' : '⏰'} <b>Vence en menos de ${e.umbral} h</b>\n\n${textoEntrega(e, t)}`
+        + `${e.url ? `\n\n${enlace(e.url, '🔗 Abrir en el aula')}` : ''}`
+        + '\n\n<i>¿Ya la entregaste? Abre la app para actualizar.</i>');
     } catch {
       continue; // sin respuesta: se reintenta en 5 minutos
     }
@@ -277,15 +311,45 @@ function local(t) {
 
 const finDelDia = dia => Date.parse(`${dia}T23:59:59-05:00`) / 1000;
 const diasHasta = (hoy, dia) => Math.round((Date.parse(dia) - Date.parse(hoy)) / (DIA * 1000));
-const fechaHora = t => new Date(t * 1000).toLocaleString('es-CO', {
-  timeZone: 'America/Bogota', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
+const horaDe = t => new Date(t * 1000).toLocaleTimeString('es-CO', {
+  timeZone: 'America/Bogota', hour: 'numeric', minute: '2-digit',
 });
 const fechaCorta = dia => new Date(dia).toLocaleDateString('es-CO', {
   timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short',
 });
 const rango = e => (e.desde === e.hasta ? fechaCorta(e.desde) : `${fechaCorta(e.desde)} a ${fechaCorta(e.hasta)}`);
-const textoFecha = (titulo, e) => `• ${titulo}\n  ${rango(e)}${e.detalle ? `\n  ${e.detalle}` : ''}`;
-const textoEntrega = e => `• ${e.titulo}\n  ${e.curso}\n  ${fechaHora(e.due)}`;
+const enDias = n => (n === 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
+const enlace = (url, texto) => `<a href="${escapar(url)}">${texto}</a>`;
+
+function textoFecha(e, titulo = e.titulo, estado = '') {
+  return `<b>${escapar(titulo)}</b>\n🗓 ${rango(e)}${estado && ` · ${estado}`}${e.detalle ? `\n<i>${escapar(e.detalle)}</i>` : ''}`;
+}
+
+function textoEntrega(e, t) {
+  const titulo = escapar(corto(e.titulo, 90));
+  const dia = local(e.due).dia;
+  const horas = Math.floor((e.due - t) / 3600);
+  const falta = horas < 1 ? 'en menos de 1 h' : horas < 24 ? `en ${horas} h` : enDias(diasHasta(local(t).dia, dia));
+  return `<b>${e.url ? enlace(e.url, titulo) : titulo}</b>\n📘 ${escapar(corto(e.curso, 60))}\n`
+    + `🕐 ${fechaCorta(dia)}, ${horaDe(e.due)} · ${falta}`;
+}
+
+const MAX_LISTA = 10; // con títulos largos, más pasarían los 4096 caracteres de Telegram
+const GRUPOS = [[0, '🔴 HOY'], [1, '🟠 MAÑANA'], [7, '🟡 PRÓXIMOS 7 DÍAS'], [Infinity, '🟢 MÁS ADELANTE']];
+
+/** Entregas, ya ordenadas por fecha, bajo su nivel de urgencia. */
+function agrupar(entregas, t) {
+  const partes = [];
+  let previo;
+  for (const e of entregas.slice(0, MAX_LISTA)) {
+    const dias = diasHasta(local(t).dia, local(e.due).dia);
+    const grupo = GRUPOS.find(([max]) => dias <= max)[1];
+    partes.push((grupo === previo ? '' : `<b>${grupo}</b>\n\n`) + textoEntrega(e, t));
+    previo = grupo;
+  }
+  if (entregas.length > MAX_LISTA) partes.push('➕ Hay más: míralas en la app.');
+  return partes;
+}
 const conCierre = e => e.categoria === 'MATRICULA' || e.categoria === 'TRAMITE';
 
 /** Lo que toca avisar exactamente hoy. */
@@ -300,7 +364,7 @@ function fechasDeHoy(hoy) {
     else if (inicio === 0) cuando = 'Hoy empieza';
     else if (conCierre(e) && fin === 1) cuando = 'Cierra mañana';
     else if (conCierre(e) && fin === 3) cuando = 'Cierra en 3 días';
-    return cuando ? [textoFecha(`${cuando}: ${e.titulo}`, e)] : [];
+    return cuando ? [textoFecha(e, `${cuando}: ${e.titulo}`)] : [];
   });
 }
 
@@ -308,39 +372,40 @@ function fechasDeHoy(hoy) {
 function fechasDeLaSemana(hoy) {
   const cerca = dia => diasHasta(hoy, dia) >= 0 && diasHasta(hoy, dia) <= 7;
   return calendario.eventos.filter(e => cerca(e.desde) || (conCierre(e) && cerca(e.hasta)))
-    .sort((a, b) => a.desde.localeCompare(b.desde)).map(e => textoFecha(e.titulo, e));
+    .sort((a, b) => a.desde.localeCompare(b.desde)).map(e => textoFecha(e, e.titulo, estadoFecha(hoy, e)));
 }
+
+const estadoFecha = (hoy, e) => (e.desde > hoy ? `empieza ${enDias(diasHasta(hoy, e.desde))}`
+  : `termina ${enDias(diasHasta(hoy, e.hasta))}`);
 
 /** Las 8 siguientes; un periodo ya iniciado no es una fecha próxima. */
 function proximasFechas(hoy) {
-  return calendario.eventos.filter(e => (e.categoria === 'PERIODO' ? e.desde : e.hasta) >= hoy)
-    .sort((a, b) => a.desde.localeCompare(b.desde)).slice(0, 8)
-    .map(e => textoFecha(e.desde <= hoy ? `En curso: ${e.titulo}` : e.titulo, e));
+  const lista = calendario.eventos.filter(e => (e.categoria === 'PERIODO' ? e.desde : e.hasta) >= hoy)
+    .sort((a, b) => a.desde.localeCompare(b.desde)).slice(0, 8);
+  if (!lista.length) return '📅 No tengo fechas oficiales próximas.';
+  const seccion = (titulo, eventos) => (eventos.length
+    ? [`<b>${titulo}</b>`, ...eventos.map(e => textoFecha(e, e.titulo, estadoFecha(hoy, e)))] : []);
+  return ['📅 <b>Próximas fechas FESC</b>',
+    ...seccion('🟢 EN CURSO', lista.filter(e => e.desde <= hoy)),
+    ...seccion('⏭️ LO QUE VIENE', lista.filter(e => e.desde > hoy))].join('\n\n');
 }
 
-function armarResumen(titulo, entregas, fechas) {
-  const partes = [titulo];
-  if (entregas.length) partes.push(`📝 Entregas\n${entregas.map(textoEntrega).join('\n')}`);
-  if (fechas.length) partes.push(`📅 Fechas FESC\n${fechas.join('\n')}`);
-  return partes.join('\n\n');
+function armarResumen(titulo, entregas, fechas, t) {
+  return [`<b>${titulo}</b>`, ...agrupar(entregas, t),
+    ...(fechas.length ? ['📅 <b>FECHAS FESC</b>', ...fechas] : [])].join('\n\n');
 }
 
 async function responderEntregas(env, chat, semana) {
   const t = ahora();
-  const vinculo = await env.DB.prepare('SELECT 1 AS si FROM vinculos WHERE chat_id = ?').bind(chat).first();
-  if (!vinculo) {
-    await enviar(env, chat, 'Primero vincula la app con /codigo. Mientras tanto puedes ver /fechas.',
-      { reply_markup: TECLADO });
-    return;
-  }
   const { results } = await env.DB.prepare(
-    'SELECT curso, titulo, due FROM entregas WHERE chat_id = ? AND due > ? AND due <= ? ORDER BY due LIMIT 15',
+    `SELECT curso, titulo, url, due FROM entregas WHERE chat_id = ? AND due > ? AND due <= ? ORDER BY due LIMIT ${MAX_LISTA + 1}`,
   ).bind(chat, t, semana ? t + 7 * DIA : Number.MAX_SAFE_INTEGER).all();
   const fechas = semana ? fechasDeLaSemana(local(t).dia) : [];
   const texto = results.length || fechas.length
-    ? armarResumen(semana ? '🗓️ Próximos 7 días' : '📝 Tus pendientes', results, fechas)
-    : semana ? '🎉 Nada para los próximos 7 días.' : '🎉 No tienes entregas pendientes.';
-  await enviar(env, chat, `${texto}\n\nSegún la última vez que la app se actualizó.`, { reply_markup: TECLADO });
+    ? armarResumen(semana ? '🗓️ Próximos 7 días' : '📝 Tus pendientes', results, fechas, t)
+    : semana ? '🎉 <b>Semana libre</b>\n\nNada para los próximos 7 días.'
+      : '🎉 <b>¡Vas al día!</b>\n\nNo tienes entregas pendientes.';
+  await enviar(env, chat, `${texto}\n\n<i>Según la última vez que la app se actualizó.</i>`, CON_VINCULO);
 }
 
 /** 7 a. m.: lo de hoy. Domingo 7 p. m.: la semana. Si no hay nada, no escribe. */
@@ -353,8 +418,8 @@ async function resumir(env, t, cupo) {
   const clave = `${dia}${semana ? 'b' : 'a'}`; // 'b' va después de 'a': se comparan como texto
   const fechas = semana ? fechasDeLaSemana(dia) : fechasDeHoy(dia);
   const { results } = await env.DB.prepare(`
-    SELECT chat_id, (SELECT json_group_array(json_object('curso', curso, 'titulo', titulo, 'due', due))
-      FROM (SELECT * FROM entregas e WHERE e.chat_id = v.chat_id AND due > ?2 AND due <= ?3 ORDER BY due LIMIT 15)
+    SELECT chat_id, (SELECT json_group_array(json_object('curso', curso, 'titulo', titulo, 'url', url, 'due', due))
+      FROM (SELECT * FROM entregas e WHERE e.chat_id = v.chat_id AND due > ?2 AND due <= ?3 ORDER BY due LIMIT ${MAX_LISTA + 1})
     ) AS lista
     FROM vinculos v WHERE resumen < ?1 AND (?4 OR EXISTS (
       SELECT 1 FROM entregas e WHERE e.chat_id = v.chat_id AND due > ?2 AND due <= ?3))
@@ -364,8 +429,8 @@ async function resumir(env, t, cupo) {
     let r;
     try {
       r = await enviar(env, v.chat_id,
-        armarResumen(semana ? '🗓️ Lo que viene esta semana' : '☀️ Para hoy', JSON.parse(v.lista), fechas),
-        { reply_markup: TECLADO });
+        armarResumen(semana ? '🗓️ Lo que viene esta semana' : '☀️ Para hoy', JSON.parse(v.lista), fechas, t),
+        CON_VINCULO);
     } catch {
       continue; // sin respuesta: se reintenta en 5 minutos
     }

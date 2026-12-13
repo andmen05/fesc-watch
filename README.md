@@ -77,7 +77,7 @@ Opcional. Sirve para recibir recordatorios con el PC **apagado**.
 | 7 a. m. | Lo que vence ese día y las fechas FESC, si hay algo |
 | Domingo, 7 p. m. | Lo que viene en la semana |
 
-Comandos: `/pendientes`, `/semana`, `/fechas`, `/codigo` y `/desvincular`.
+Comandos: `/pendientes`, `/semana`, `/fechas`, `/ayuda`, `/codigo` y `/desvincular`. También hay botones.
 
 El bot recuerda lo último que le envió la app. Las tareas nuevas, los cambios de fecha y las
 notas llegan cuando la app está abierta.
