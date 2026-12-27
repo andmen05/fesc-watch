@@ -1,5 +1,7 @@
 package co.fesc.watch.core.model;
 
+import java.util.Comparator;
+
 /** Una alerta generada al comparar la ultima foto del aula con la anterior. */
 public record Alerta(
         Kind kind,
@@ -18,6 +20,33 @@ public record Alerta(
         NOTA,
         ACADEMICO,
         INFO
+    }
+
+    /** Lo que se puede perder va primero; el material y los foros, al final. */
+    public static final Comparator<Alerta> POR_URGENCIA = Comparator
+            .comparingInt((Alerta a) -> a.esUrgente() ? 0 : a.prioridad())
+            .thenComparingLong(a -> a.item() != null && a.item().hasDue() ? a.item().due() : Long.MAX_VALUE);
+
+    private int prioridad() {
+        return switch (kind) {
+            case POR_VENCER -> 1;
+            case PERDIDA -> 2;
+            case FECHA_CAMBIADA -> 3;
+            case ACADEMICO -> 4;
+            case NUEVO -> 5;
+            case NOTA -> 6;
+            case ACTUALIZADO -> 7;
+            case INFO -> 8;
+        };
+    }
+
+    /** Vence en 24 h o menos, o es una fecha oficial de hoy o que cierra ya: suena y nunca se agrupa. */
+    public boolean esUrgente() {
+        if (kind == Kind.POR_VENCER) {
+            return item.due() - createdAt <= 86_400L;
+        }
+        return kind == Kind.ACADEMICO && title != null && (title.startsWith("Hoy")
+                || title.startsWith("Cierra mañana") || title.startsWith("Último día"));
     }
 
     public static Alerta info(String title, String body) {

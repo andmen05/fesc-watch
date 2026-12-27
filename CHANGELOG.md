@@ -1,5 +1,23 @@
 # Cambios
 
+## 1.1.0
+
+- Si falla internet o el aula, la app conserva tus tareas, lo dice en pantalla y reintenta sola.
+  Antes podía vaciar la lista y mostrar que ibas al día.
+- Vuelven a aparecer los cuestionarios y eventos del calendario del aula: la app pedía más de los
+  que el aula acepta y se quedaba sin ninguno.
+- Sin conexión también avisa lo que está por vencer.
+- Los avisos urgentes salen primero y ya no se pierden detrás del material nuevo.
+- La campana guarda todos los avisos y abre la tarea de cada uno.
+- Bienvenida la primera vez: qué hace la app, cómo avisa y cómo vincular Telegram.
+- Abrir al encender el PC se activa desde la bienvenida o desde Ajustes.
+- Menú de cinco secciones: Inicio, Tareas, Calendario, Material y Notas. La agenda y las fechas
+  oficiales están en Calendario; la calculadora, en Notas.
+- Inicio muestra los próximos 7 días por urgencia, y los números de arriba abren su lista.
+- El buscador busca en todas las secciones y no exige tildes.
+- "Ya la entregué" se puede deshacer en Tareas, Entregadas.
+- La app recuerda el tema claro u oscuro, y los cursos nuevos aparecen sin reiniciarla.
+
 ## Bot de Telegram (2026-12-13)
 
 No hay que actualizar la app.

@@ -22,6 +22,11 @@ public class MoodleException extends Exception {
                 || code.equals("sitepolicynotagreed");
     }
 
+    /** El token vencio o fue revocado: ninguna consulta va a funcionar hasta volver a entrar. */
+    public boolean isTokenInvalid() {
+        return code.equals("invalidtoken") || code.equals("nologin") || code.equals("notoken");
+    }
+
     public boolean isFunctionUnavailable() {
         return code.equals("accessexception")
                 || code.equals("invalidfunction")

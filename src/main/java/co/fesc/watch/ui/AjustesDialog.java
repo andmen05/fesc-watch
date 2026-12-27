@@ -1,6 +1,7 @@
 package co.fesc.watch.ui;
 
 import co.fesc.watch.core.AppData;
+import co.fesc.watch.core.Arranque;
 import co.fesc.watch.core.StateStore;
 import co.fesc.watch.notify.Telegram;
 
@@ -53,6 +54,35 @@ public final class AjustesDialog extends JDialog {
             estado.save();
         });
         cuerpo.add(fila(silencio));
+        JCheckBox conWindows = new JCheckBox("Abrir al encender el PC, sin mostrar la ventana", Arranque.activo());
+        conWindows.setEnabled(Arranque.disponible());
+        conWindows.setToolTipText(Arranque.disponible() ? "Así los avisos llegan sin tener que abrirla"
+                : "Disponible en la versión instalada");
+        conWindows.addActionListener(e -> {
+            boolean activar = conWindows.isSelected();
+            conWindows.setEnabled(false);
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    Arranque.cambiar(activar);
+                    return null;
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                    } catch (Exception ex) {
+                        Throwable causa = ex.getCause() != null ? ex.getCause() : ex;
+                        JOptionPane.showMessageDialog(AjustesDialog.this, causa.getMessage(),
+                                "Ajustes", JOptionPane.WARNING_MESSAGE);
+                    }
+                    conWindows.setSelected(Arranque.activo());
+                    conWindows.setEnabled(true);
+                }
+            }.execute();
+        });
+        cuerpo.add(fila(conWindows));
 
         cuerpo.add(Box.createVerticalStrut(14));
         cuerpo.add(titulo("Telegram"));
@@ -143,7 +173,7 @@ public final class AjustesDialog extends JDialog {
         cuerpo.add(fila(salir));
 
         String version = AjustesDialog.class.getPackage().getImplementationVersion();
-        JLabel acerca = new JLabel("FESC Watch " + (version != null ? version : "1.0.0"));
+        JLabel acerca = new JLabel("FESC Watch " + (version != null ? version : "1.1.0"));
         acerca.setForeground(Theme.textMuted());
         acerca.setFont(acerca.getFont().deriveFont(11f));
         cuerpo.add(Box.createVerticalStrut(18));

@@ -6,6 +6,7 @@ import co.fesc.watch.core.Fechas;
 import co.fesc.watch.core.model.Alerta;
 import co.fesc.watch.core.model.Course;
 import co.fesc.watch.core.model.Item;
+import co.fesc.watch.ui.BienvenidaDialog;
 import co.fesc.watch.ui.LoginDialog;
 import co.fesc.watch.ui.MainWindow;
 import co.fesc.watch.ui.Theme;
@@ -25,20 +26,23 @@ public final class Main {
 
     public static void main(String[] args) {
         boolean bandeja = false;
+        boolean bienvenida = false;
         String modo = "--gui";
         for (String arg : args) {
             switch (arg) {
                 case "--tray", "--bandeja" -> bandeja = true;
+                case "--bienvenida" -> bienvenida = true;
                 case "--probe", "--once", "--demo", "--reset", "--gui" -> modo = arg;
                 default -> {
                 }
             }
         }
         boolean oculto = bandeja;
+        boolean conBienvenida = bienvenida;
         switch (modo) {
             case "--probe" -> probe();
             case "--once" -> once();
-            case "--demo" -> demo();
+            case "--demo" -> demo(conBienvenida);
             case "--reset" -> {
                 new AppService().forget();
                 System.out.println("Sesion borrada. La proxima vez pedira usuario y contrasena.");
@@ -92,12 +96,17 @@ public final class Main {
         if (!unicaInstancia()) {
             return;
         }
-        Theme.install();
         AppService app = new AppService();
+        Theme.install(app.state().temaOscuro());
         app.restore();
 
         SwingUtilities.invokeLater(() -> {
             if (app.account() == null || app.account().token() == null) {
+                if (!app.state().bienvenidaVista()) {
+                    BienvenidaDialog.show(null, "Entrar al aula");
+                    app.state().bienvenidaVista(true);
+                    app.state().save();
+                }
                 if (!LoginDialog.show(null, app)) {
                     System.exit(0);
                 }
@@ -111,11 +120,14 @@ public final class Main {
 
     // ------------------------------------------------------------- consola
 
-    /** Abre la ventana con datos de ejemplo, sin tocar el aula. */
-    private static void demo() {
-        Theme.install();
+    /** Abre la ventana con datos de ejemplo, sin tocar el aula. Con --bienvenida muestra antes la primera vez. */
+    private static void demo(boolean conBienvenida) {
         AppService app = new AppService();
+        Theme.install(app.state().temaOscuro());
         SwingUtilities.invokeLater(() -> {
+            if (conBienvenida) {
+                BienvenidaDialog.show(null, "Empezar");
+            }
             MainWindow ventana = new MainWindow(app, false);
             ventana.precargar(co.fesc.watch.ui.Demo.cursos(), co.fesc.watch.ui.Demo.items());
             ventana.setVisible(true);

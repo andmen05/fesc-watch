@@ -38,7 +38,20 @@ public final class MoodleClient {
             .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
+    /** Moodle rechaza la consulta entera si se piden mas eventos por pagina. */
+    private static final int MAX_EVENTOS = 50;
+
+    private final String base;
     private String token;
+
+    public MoodleClient() {
+        this(BASE);
+    }
+
+    /** Otra direccion, solo para las pruebas. */
+    MoodleClient(String base) {
+        this.base = base;
+    }
 
     public String token() {
         return token;
@@ -56,7 +69,7 @@ public final class MoodleClient {
         fields.put("password", pass);
         fields.put("service", SERVICE);
 
-        JsonElement raw = postRaw(BASE + "/login/token.php", form(fields));
+        JsonElement raw = postRaw(base + "/login/token.php", form(fields));
         if (!raw.isJsonObject()) {
             throw new IOException("Respuesta inesperada del servidor de autenticacion.");
         }
@@ -106,9 +119,10 @@ public final class MoodleClient {
 
     /**
      * Descarga todo el inventario del aula: material, foros, tareas, cuestionarios y
-     * eventos del calendario.
+     * eventos del calendario. Si se cae la red o la sesion a mitad de camino falla entero:
+     * una lista incompleta se confundiria con "no tienes nada pendiente".
      */
-    public List<Item> fetchItems(List<Course> courses, long now) throws IOException {
+    public List<Item> fetchItems(List<Course> courses, long now) throws IOException, MoodleException {
         List<Item> out = new ArrayList<>();
         Set<String> moduleKeys = new HashSet<>();
 
@@ -119,7 +133,8 @@ public final class MoodleClient {
         return out;
     }
 
-    private void fetchContents(List<Course> courses, List<Item> out, Set<String> moduleKeys) {
+    private void fetchContents(List<Course> courses, List<Item> out, Set<String> moduleKeys)
+            throws IOException, MoodleException {
         for (Course c : courses) {
             if (c.isAll()) {
                 continue;
@@ -127,7 +142,10 @@ public final class MoodleClient {
             JsonElement el;
             try {
                 el = call("core_course_get_contents", Map.of("courseid", String.valueOf(c.id())));
-            } catch (IOException | MoodleException e) {
+            } catch (MoodleException e) {
+                if (e.isTokenInvalid()) {
+                    throw e;
+                }
                 continue; // curso sin acceso o sin contenido
             }
             if (!el.isJsonArray()) {
@@ -150,12 +168,12 @@ public final class MoodleClient {
                     }
                     long cmid = lng(m, "id");
                     long instance = lng(m, "instance");
-                    moduleKeys.add(mod + ":" + instance);
 
-                    // tareas y cuestionarios se piden por su API especifica (mas datos)
+                    // las tareas salen de su API especifica; los cuestionarios, del calendario
                     if ("assign".equals(mod) || "quiz".equals(mod)) {
                         continue;
                     }
+                    moduleKeys.add(mod + ":" + instance);
 
                     JsonArray files = arr(m, "contents");
                     String detail = null;
@@ -210,7 +228,7 @@ public final class MoodleClient {
         }
     }
 
-    private void fetchAssignments(List<Course> courses, List<Item> out) {
+    private void fetchAssignments(List<Course> courses, List<Item> out) throws IOException, MoodleException {
         Map<String, String> params = new LinkedHashMap<>();
         int index = 0;
         for (Course c : courses) {
@@ -224,8 +242,11 @@ public final class MoodleClient {
         JsonObject response;
         try {
             response = callObject("mod_assign_get_assignments", params);
-        } catch (IOException | MoodleException e) {
-            return;
+        } catch (MoodleException e) {
+            if (!e.isFunctionUnavailable()) {
+                throw e;
+            }
+            return; // el aula no ofrece esta consulta
         }
 
         for (JsonElement courseEl : arr(response, "courses")) {
@@ -250,7 +271,10 @@ public final class MoodleClient {
                             Map.of("assignid", String.valueOf(assignId)));
                     submitted = extractSubmitted(status);
                     grade = extractGrade(status);
-                } catch (IOException | MoodleException ignored) {
+                } catch (MoodleException e) {
+                    if (e.isTokenInvalid()) {
+                        throw e;
+                    }
                     // sin permiso para ver el estado: se muestra como pendiente
                 }
 
@@ -263,20 +287,40 @@ public final class MoodleClient {
         }
     }
 
-    private void fetchCalendar(List<Course> courses, List<Item> out, Set<String> moduleKeys, long now) {
-        Map<String, String> params = new LinkedHashMap<>();
-        params.put("timesortfrom", String.valueOf(now - 7L * 86_400L));
-        params.put("timesortto", String.valueOf(now + 120L * 86_400L));
-        params.put("limitnum", "250");
+    private void fetchCalendar(List<Course> courses, List<Item> out, Set<String> moduleKeys, long now)
+            throws IOException, MoodleException {
+        List<JsonElement> eventos = new ArrayList<>();
+        long ultimo = 0;
+        while (true) {
+            Map<String, String> params = new LinkedHashMap<>();
+            params.put("timesortfrom", String.valueOf(now - 7L * 86_400L));
+            params.put("timesortto", String.valueOf(now + 120L * 86_400L));
+            params.put("limitnum", String.valueOf(MAX_EVENTOS));
+            if (ultimo > 0) {
+                params.put("aftereventid", String.valueOf(ultimo));
+            }
 
-        JsonObject response;
-        try {
-            response = callObject("core_calendar_get_action_events_by_timesort", params);
-        } catch (IOException | MoodleException e) {
-            return;
+            JsonArray pagina;
+            try {
+                pagina = arr(callObject("core_calendar_get_action_events_by_timesort", params), "events");
+            } catch (MoodleException e) {
+                if (!e.isFunctionUnavailable()) {
+                    throw e;
+                }
+                return; // el aula no ofrece esta consulta
+            }
+            pagina.forEach(eventos::add);
+            if (pagina.size() < MAX_EVENTOS) {
+                break;
+            }
+            long id = lng(pagina.get(pagina.size() - 1).getAsJsonObject(), "id");
+            if (id <= 0 || id == ultimo) {
+                break; // sin avance: evita repetir la misma pagina para siempre
+            }
+            ultimo = id;
         }
 
-        for (JsonElement eventEl : arr(response, "events")) {
+        for (JsonElement eventEl : eventos) {
             if (!eventEl.isJsonObject()) {
                 continue;
             }
@@ -323,7 +367,7 @@ public final class MoodleClient {
         fields.put("moodlewsrestformat", "json");
         fields.putAll(params);
 
-        JsonElement result = postRaw(BASE + "/webservice/rest/server.php", form(fields));
+        JsonElement result = postRaw(base + "/webservice/rest/server.php", form(fields));
         if (result.isJsonObject()) {
             JsonObject obj = result.getAsJsonObject();
             if (obj.has("exception")) {

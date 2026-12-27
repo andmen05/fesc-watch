@@ -18,11 +18,20 @@ public final class AppService {
     public record Result(List<Course> courses, List<Item> items, List<Alerta> alertas, long fetchedAt) {
     }
 
-    private final MoodleClient client = new MoodleClient();
+    private final MoodleClient client;
     private final StateStore state = StateStore.load();
     private final CalendarioAcademico calendario = CalendarioAcademico.cargar();
     private Account account;
     private List<Course> courses = new ArrayList<>();
+
+    public AppService() {
+        this(new MoodleClient());
+    }
+
+    /** Otro cliente, solo para las pruebas. */
+    AppService(MoodleClient client) {
+        this.client = client;
+    }
 
     public Account account() {
         return account;
@@ -59,15 +68,15 @@ public final class AppService {
         return fresh;
     }
 
-    /** Reintenta con las credenciales guardadas (token vencido o cambiado). */
-    public boolean relogin() {
+    /** Reintenta con las credenciales guardadas (token vencido o cambiado). Sin red lanza IOException. */
+    public boolean relogin() throws IOException {
         if (account == null || account.pass() == null || account.pass().isBlank()) {
             return false;
         }
         try {
             login(account.user(), account.pass());
             return true;
-        } catch (IOException | MoodleException e) {
+        } catch (MoodleException e) {
             return false;
         }
     }
@@ -91,9 +100,8 @@ public final class AppService {
         if (client.token() == null || client.token().isBlank()) {
             client.useToken(account.token());
         }
-        if (courses.isEmpty()) {
-            courses = new ArrayList<>(client.courses(account.userId()));
-        }
+        // Se piden siempre: con la app abierta por semanas, los cursos nuevos deben aparecer solos.
+        courses = new ArrayList<>(client.courses(account.userId()));
         List<Item> todos = client.fetchItems(courses, now);
 
         // Las alertas solo miran lo del semestre en curso: lo viejo no genera avisos.
@@ -101,12 +109,28 @@ public final class AppService {
         List<Item> vigentesMarcados = aplicarMarcas(vigentes);
         List<Alerta> alertas = new ArrayList<>(RuleEngine.diff(vigentesMarcados, state, now));
         alertas.addAll(RuleEngine.eventos(calendario.eventos(), state, now));
+        alertas.sort(Alerta.POR_URGENCIA);
         state.save();
 
         Cache.Snapshot snapshot = new Cache.Snapshot(List.copyOf(courses), List.copyOf(todos), now);
         Cache.save(snapshot);
 
         return new Result(List.copyOf(courses), List.copyOf(todos), alertas, now);
+    }
+
+    /** Sin conexion: los vencimientos se siguen avisando con la ultima copia guardada. */
+    public List<Alerta> avisosSinConexion() {
+        long now = Instant.now().getEpochSecond();
+        List<Alerta> alertas = new ArrayList<>();
+        Cache.Snapshot copia = cached();
+        if (copia != null && copia.courses() != null) {
+            alertas.addAll(RuleEngine.porVencer(
+                    aplicarMarcas(vigentes(copia.courses(), copia.items(), Fechas.inicioSemestre())), state, now));
+        }
+        alertas.addAll(RuleEngine.eventos(calendario.eventos(), state, now));
+        alertas.sort(Alerta.POR_URGENCIA);
+        state.save();
+        return alertas;
     }
 
     public Cache.Snapshot cached() {
@@ -174,6 +198,12 @@ public final class AppService {
             }
         }
         return salida;
+    }
+
+    /** true si se silencio a mano y el aula todavia no la registra como entregada. */
+    public boolean marcadoAMano(Item crudo) {
+        StateStore.ItemState estado = state.get(crudo.uid());
+        return estado != null && estado.marcadoEntregado && crudo.isPending();
     }
 
     /** El usuario subio el trabajo por fuera del aula: se silencia. */

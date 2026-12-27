@@ -1,6 +1,6 @@
 ﻿; Instalador de FESC Watch (Inno Setup 6). Lo compila package.cmd.
 #ifndef Version
-  #define Version "1.0.0"
+  #define Version "1.1.0"
 #endif
 #define App "FESC Watch"
 
@@ -53,6 +53,10 @@ Name: "{userstartup}\{#App}"; Filename: "{app}\{#App}.exe"; Parameters: "--tray"
 
 [Run]
 Filename: "{app}\{#App}.exe"; Description: "Abrir FESC Watch"; Flags: nowait postinstall skipifsilent
+
+[UninstallDelete]
+; El acceso directo de inicio también se puede crear desde la app
+Type: files; Name: "{userstartup}\{#App}.lnk"
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM ""{#App}.exe"""; Flags: runhidden; RunOnceId: "CerrarApp"

@@ -64,7 +64,7 @@ public final class Sidebar extends JPanel {
         arriba.add(Box.createVerticalStrut(12));
         arriba.add(separador());
         arriba.add(Box.createVerticalStrut(12));
-        JLabel titulo = new JLabel("MIS CURSOS");
+        JLabel titulo = new JLabel("FILTRAR POR CURSO");
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 10.5f));
         titulo.setForeground(Theme.textMuted());
         titulo.setBorder(new EmptyBorder(0, 14, 6, 0));

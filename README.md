@@ -21,9 +21,9 @@
 
 ![Inicio en tema oscuro](docs/capturas/inicio-oscuro.jpg)
 
-| Agenda | Fechas oficiales | Tema claro |
+| Calendario | Fechas oficiales | Tema claro |
 |---|---|---|
-| ![Agenda](docs/capturas/agenda.jpg) | ![Fechas oficiales](docs/capturas/fechas.jpg) | ![Inicio en tema claro](docs/capturas/inicio-claro.jpg) |
+| ![Calendario](docs/capturas/agenda.jpg) | ![Fechas oficiales](docs/capturas/fechas.jpg) | ![Inicio en tema claro](docs/capturas/inicio-claro.jpg) |
 
 <sub>Capturas con datos de ejemplo.</sub>
 
@@ -48,15 +48,16 @@ Para quitarlo: **Configuración de Windows → Aplicaciones → FESC Watch → D
 ## Qué hace ✨
 
 - **Reúne tus pendientes**: tareas y cuestionarios ordenados por vencimiento, sin lo de
-  semestres anteriores. Filtra por curso, por semana, atrasadas o entregadas.
+  semestres anteriores. Inicio muestra los próximos 7 días; Tareas, todo lo demás.
 - **Avisa a tiempo**: 48, 24, 6 y 1 hora antes, y cuando hay tarea nueva, material nuevo,
   cambio de fecha o nota publicada.
 - **Fechas oficiales**: matrícula, recargos, previos, finales y trámites, con cuenta atrás.
-- **Agenda de 30 días**: tus entregas y las fechas oficiales en una sola línea de tiempo.
+- **Calendario**: tu semana, los próximos 30 días y las fechas oficiales en un solo lugar.
+- **Sin conexión**: conserva tus tareas, te dice de cuándo son y sigue avisando lo que vence.
 - **Calculadora de notas**: te dice cuánto necesitas para llegar a la nota que quieres.
 - **Panel junto al reloj**: un clic en el icono muestra tu semana, las próximas entregas y la
   siguiente fecha oficial, sin abrir la ventana.
-- **Ya lo entregué**: silencia lo que entregaste por fuera del aula.
+- **Ya la entregué**: silencia lo que entregaste por fuera del aula. Se puede deshacer.
 - **Exporta a tu calendario**: un archivo `.ics` para iPhone, Google Calendar u Outlook.
 - **No molesta de noche**: de 23:00 a 07:00 solo pasa lo urgente (se puede apagar).
 
@@ -116,7 +117,7 @@ Detalle completo: [Política de privacidad](docs/PRIVACIDAD.md) y [Términos de 
 | Atajo | Acción |
 |---|---|
 | `Ctrl+F` | Ir al buscador |
-| `Ctrl+1` ... `Ctrl+7` | Abrir cada sección de la barra lateral |
+| `Ctrl+1` ... `Ctrl+5` | Abrir cada sección de la barra lateral |
 | `Flecha arriba/abajo` | Moverse entre secciones y cursos |
 | `Enter` / `Espacio` | Abrir la sección o el curso enfocado |
 | `Esc` | Cerrar Ajustes o la calculadora |
@@ -162,6 +163,7 @@ suben a Releases. La versión está en `package.cmd`.
 | Comando | Qué hace |
 |---|---|
 | `run.cmd` | Abre la ventana normal |
+| `run.cmd --demo --bienvenida` | Demo empezando por la bienvenida de la primera vez |
 | `run.cmd --tray` | Arranca en la bandeja, sin ventana |
 | `probe.cmd` | Diagnóstico en consola: cursos, tareas y vencimientos reales |
 | `run.cmd --once` | Hace una sola revisión |
@@ -197,12 +199,14 @@ cambiar `MoodleClient`.
 ## Ejecutar las pruebas 🧪
 
 Compila primero con `build.cmd`. Las de la app revisan la calculadora de notas, la lectura de
-calificaciones y el panel de la bandeja:
+calificaciones, el panel de la bandeja, las fallas de conexión y el orden de los avisos:
 
 ```bat
 java -ea -cp "target/test-classes;target/fesc-watch.jar" co.fesc.watch.ui.CalculadoraCheck
 java -ea -cp "target/test-classes;target/fesc-watch.jar" co.fesc.watch.ui.NotaCheck
 java -ea -cp "target/test-classes;target/fesc-watch.jar" co.fesc.watch.ui.PanelBandejaCheck
+java -ea -cp "target/test-classes;target/fesc-watch.jar" co.fesc.watch.core.ConexionCheck
+java -ea -cp "target/test-classes;target/fesc-watch.jar" co.fesc.watch.core.AvisosCheck
 ```
 
 Las del bot necesitan Node 24 o superior:

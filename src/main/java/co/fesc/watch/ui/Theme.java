@@ -104,10 +104,9 @@ public final class Theme {
         return AZUL;
     }
 
-    /** Aplica el tema detectado en Windows. */
-    public static void install() {
-        oscuro = windowsDark();
-        apply(oscuro);
+    /** Aplica el tema elegido en la app o, si es null, el de Windows. */
+    public static void install(Boolean elegido) {
+        apply(elegido != null ? elegido : windowsDark());
     }
 
     public static void toggle() {

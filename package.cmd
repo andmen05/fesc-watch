@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "VERSION=1.0.0"
+set "VERSION=1.1.0"
 if not defined JAVA_HOME (
   if exist "D:\jdk-21.0.6\bin\jpackage.exe" set "JAVA_HOME=D:\jdk-21.0.6"
 )

@@ -63,7 +63,7 @@ public final class RuleEngine {
                     String cuerpo = item.courseName() + ": " + item.title()
                             + (due > 0 ? "  ·  vence " + Fechas.relativo(due, now) : "");
                     alertas.add(new Alerta(Alerta.Kind.NUEVO, item,
-                            item.kind().label() + " nueva", cuerpo, now));
+                            item.kind().label() + (item.kind() == Item.Kind.TAREA ? " nueva" : " nuevo"), cuerpo, now));
                 }
             }
 
@@ -86,22 +86,8 @@ public final class RuleEngine {
             }
 
             // 4. por vencer
-            if (!primeraVez && !esNuevo && pendiente && due > now) {
-                long minutos = (due - now) / 60;
-                String clave = null;
-                for (Umbral umbral : UMBRALES) {
-                    if (minutos <= umbral.minutos()) {
-                        clave = umbral.etiqueta();
-                        break;
-                    }
-                }
-                if (clave != null && !previo.notified.contains(clave)) {
-                    previo.notified.add(clave);
-                    alertas.add(new Alerta(Alerta.Kind.POR_VENCER, item,
-                            "Vence en " + clave,
-                            item.courseName() + ": " + item.title()
-                                    + "  ·  " + Fechas.fechaHora(due), now));
-                }
+            if (!primeraVez && !esNuevo) {
+                porVencer(item, previo, now, alertas);
             }
 
             // 5. plazo perdido (solo si vencio hace poco, para no inundar con basura vieja)
@@ -142,6 +128,37 @@ public final class RuleEngine {
 
         state.lastCheck(now);
         return alertas;
+    }
+
+    /** Solo los vencimientos de lo ya conocido: es lo unico fiable cuando no hay conexion. */
+    public static List<Alerta> porVencer(List<Item> items, StateStore state, long now) {
+        List<Alerta> alertas = new ArrayList<>();
+        for (Item item : items) {
+            StateStore.ItemState previo = state.get(item.uid());
+            if (previo != null) {
+                porVencer(item, previo, now, alertas);
+            }
+        }
+        return alertas;
+    }
+
+    private static void porVencer(Item item, StateStore.ItemState previo, long now, List<Alerta> alertas) {
+        if (!item.isPending() || item.due() <= now) {
+            return;
+        }
+        long minutos = (item.due() - now) / 60;
+        for (Umbral umbral : UMBRALES) {
+            if (minutos <= umbral.minutos()) {
+                if (!previo.notified.contains(umbral.etiqueta())) {
+                    previo.notified.add(umbral.etiqueta());
+                    alertas.add(new Alerta(Alerta.Kind.POR_VENCER, item,
+                            "Vence " + Fechas.relativo(item.due(), now),
+                            item.courseName() + ": " + item.title()
+                                    + "  ·  " + Fechas.fechaHora(item.due()), now));
+                }
+                return;
+            }
+        }
     }
 
     // ---------------------------------------------------- fechas oficiales

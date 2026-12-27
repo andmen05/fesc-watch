@@ -43,8 +43,18 @@ public final class StateStore {
     private Map<String, EventoState> eventos = new LinkedHashMap<>();
     private boolean silencioNocturno = true;
     private String ultimoResumen;
-    /** Avisos mostrados (la campana los lista), el mas reciente al final. */
-    private List<String> historial = new ArrayList<>();
+    /** La bienvenida se muestra una sola vez, también si se cierra sesión. */
+    private boolean bienvenidaVista;
+    /** Avisos generados (la campana los lista), el mas reciente al final. */
+    private List<Aviso> avisos = new ArrayList<>();
+    /** Formato de la 1.0.0, solo texto: se convierte al cargar. */
+    private List<String> historial;
+    /** null = seguir el tema de Windows. */
+    private Boolean temaOscuro;
+
+    /** Aviso de la campana; url es null si no hay nada que abrir. */
+    public record Aviso(String texto, String url) {
+    }
 
     private StateStore() {
     }
@@ -61,6 +71,13 @@ public final class StateStore {
                     }
                     if (loaded.eventos == null) {
                         loaded.eventos = new LinkedHashMap<>();
+                    }
+                    if (loaded.avisos == null) {
+                        loaded.avisos = new ArrayList<>();
+                    }
+                    if (loaded.historial != null) {
+                        loaded.historial.forEach(t -> loaded.avisos.add(new Aviso(t, null)));
+                        loaded.historial = null;
                     }
                     return loaded;
                 }
@@ -118,18 +135,23 @@ public final class StateStore {
     // ------------------------------------------------------------ ajustes
 
     /** Guarda un aviso y conserva solo los ultimos 50. */
-    public void registrarAviso(String linea) {
-        if (historial == null) {
-            historial = new ArrayList<>();
-        }
-        historial.add(linea);
-        if (historial.size() > 50) {
-            historial.subList(0, historial.size() - 50).clear();
+    public void registrarAviso(String texto, String url) {
+        avisos.add(new Aviso(texto, url));
+        if (avisos.size() > 50) {
+            avisos.subList(0, avisos.size() - 50).clear();
         }
     }
 
-    public List<String> historial() {
-        return historial == null ? List.of() : historial;
+    public List<Aviso> avisos() {
+        return avisos;
+    }
+
+    public Boolean temaOscuro() {
+        return temaOscuro;
+    }
+
+    public void temaOscuro(boolean valor) {
+        this.temaOscuro = valor;
     }
 
     public boolean silencioNocturno() {
@@ -138,6 +160,14 @@ public final class StateStore {
 
     public void silencioNocturno(boolean valor) {
         this.silencioNocturno = valor;
+    }
+
+    public boolean bienvenidaVista() {
+        return bienvenidaVista;
+    }
+
+    public void bienvenidaVista(boolean valor) {
+        this.bienvenidaVista = valor;
     }
 
     public String ultimoResumen() {
@@ -159,6 +189,7 @@ public final class StateStore {
     public void clear() {
         items.clear();
         eventos.clear();
+        avisos.clear();
         lastCheck = 0;
         ultimoResumen = null;
     }

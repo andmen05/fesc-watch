@@ -34,7 +34,7 @@ public final class LoginDialog extends JDialog {
     private boolean exito;
 
     private LoginDialog(Window owner, AppService app) {
-        super(owner, "FESC Watch \u2014 Iniciar sesion", ModalityType.APPLICATION_MODAL);
+        super(owner, "FESC Watch \u2014 Iniciar sesión", ModalityType.APPLICATION_MODAL);
         this.app = app;
 
         setIconImages(Marca.ICONOS);
@@ -50,14 +50,14 @@ public final class LoginDialog extends JDialog {
         titulo.setFont(titulo.getFont().deriveFont(Font.BOLD, 24f));
         titulo.setAlignmentX(CENTER_ALIGNMENT);
 
-        JLabel sub = new JLabel("Tu resumen de tareas del Aula Virtual");
+        JLabel sub = new JLabel("Tus tareas del aula, con avisos antes de que venzan");
         sub.setFont(sub.getFont().deriveFont(12f));
         sub.setForeground(Theme.textMuted());
         sub.setAlignmentX(CENTER_ALIGNMENT);
 
         usuario.putClientProperty("JTextField.placeholderText", "Documento o usuario");
         usuario.putClientProperty("JTextField.leadingIcon", null);
-        clave.putClientProperty("JTextField.placeholderText", "Contrasena");
+        clave.putClientProperty("JTextField.placeholderText", "Contraseña");
         usuario.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         clave.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         usuario.setAlignmentX(CENTER_ALIGNMENT);
@@ -73,7 +73,7 @@ public final class LoginDialog extends JDialog {
         mensaje.setForeground(Theme.textMuted());
         mensaje.setAlignmentX(CENTER_ALIGNMENT);
 
-        JLabel nota = new JLabel("La contrasena se guarda cifrada en este equipo.");
+        JLabel nota = new JLabel("La contraseña se guarda cifrada en este equipo.");
         nota.setFont(nota.getFont().deriveFont(10.5f));
         nota.setForeground(Theme.textMuted());
         nota.setAlignmentX(CENTER_ALIGNMENT);
@@ -114,7 +114,7 @@ public final class LoginDialog extends JDialog {
         String pass = new String(clave.getPassword());
         if (user.isEmpty() || pass.isEmpty()) {
             mensaje.setForeground(Theme.ROJO);
-            mensaje.setText("Escribe tu usuario y tu contrasena.");
+            mensaje.setText("Escribe tu usuario y tu contraseña.");
             return;
         }
         entrar.setEnabled(false);
@@ -153,10 +153,10 @@ public final class LoginDialog extends JDialog {
     private static String explicar(Throwable causa) {
         if (causa instanceof MoodleException me) {
             if (me.code().equals("invalidlogin")) {
-                return "Usuario o contrasena incorrectos.";
+                return "Usuario o contraseña incorrectos.";
             }
             if (me.code().equals("servicenotavailable")) {
-                return "El aula desactivo el acceso de apps. Avisame para usar el plan B.";
+                return "El aula desactivó el acceso de apps externas.";
             }
             return me.getMessage();
         }

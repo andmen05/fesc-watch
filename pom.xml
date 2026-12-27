@@ -6,7 +6,7 @@
 
   <groupId>co.fesc</groupId>
   <artifactId>fesc-watch</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <packaging>jar</packaging>
   <name>FESC Watch</name>
   <description>Alertas y resumen de tareas del Aula Virtual FESC</description>
@@ -54,6 +54,9 @@
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                   <mainClass>co.fesc.watch.Main</mainClass>
+                  <manifestEntries>
+                    <Implementation-Version>${project.version}</Implementation-Version>
+                  </manifestEntries>
                 </transformer>
               </transformers>
             </configuration>

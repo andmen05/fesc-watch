@@ -21,11 +21,8 @@ public final class ItemCard extends FilaColor {
 
     private final Item item;
 
-    public ItemCard(Item item, Color color, long now, Runnable onOpen) {
-        this(item, color, now, onOpen, null);
-    }
-
-    public ItemCard(Item item, Color color, long now, Runnable onOpen, Runnable onEntregado) {
+    /** marcada: el usuario dijo "ya lo entregué" y puede arrepentirse. onEntregado marca o desmarca. */
+    public ItemCard(Item item, Color color, long now, boolean marcada, Runnable onOpen, Runnable onEntregado) {
         super(color, 14, false);
         this.item = item;
 
@@ -33,7 +30,7 @@ public final class ItemCard extends FilaColor {
         setBorder(new EmptyBorder(12, 18, 12, 14));
 
         add(center(now), BorderLayout.CENTER);
-        add(right(now, onOpen, onEntregado), BorderLayout.EAST);
+        add(right(now, marcada, onOpen, onEntregado), BorderLayout.EAST);
     }
 
     public Item item() {
@@ -79,9 +76,10 @@ public final class ItemCard extends FilaColor {
             if (item.isGraded()) {
                 extra = "Nota: " + nota(item.grade());
             } else if (item.isDone()) {
-                extra = "Entregado";
+                extra = "Entregada";
             } else {
-                extra = (item.due() < now ? "Venci\u00F3 " : "Vence ") + Fechas.fechaHora(item.due());
+                extra = (item.kind() == Item.Kind.EVENTO ? "" : item.due() < now ? "Venci\u00F3 " : "Vence ")
+                        + Fechas.fechaHora(item.due());
             }
             JLabel linea = new JLabel(extra);
             linea.setFont(linea.getFont().deriveFont(11f));
@@ -103,12 +101,15 @@ public final class ItemCard extends FilaColor {
         }
     }
 
-    private JPanel right(long now, Runnable onOpen, Runnable onEntregado) {
+    private JPanel right(long now, boolean marcada, Runnable onOpen, Runnable onEntregado) {
         JPanel wrapper = new JPanel(new GridBagLayout());
         wrapper.setOpaque(false);
 
+        // Estado arriba y acciones abajo: en una sola fila el título quedaba recortado.
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         chips.setOpaque(false);
+        JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        acciones.setOpaque(false);
 
         if (item.hasDue() && !item.isDone()) {
             long due = item.due();
@@ -121,29 +122,39 @@ public final class ItemCard extends FilaColor {
             chips.add(new Chip(nota(item.grade()), new Color(Theme.exito().getRed(), Theme.exito().getGreen(),
                     Theme.exito().getBlue(), 42), Theme.exito()));
         } else if (item.isDone()) {
-            chips.add(Chip.suave("Entregado", Theme.exito()));
-        } else if (item.kind() == Item.Kind.MATERIAL || item.kind() == Item.Kind.FORO) {
+            chips.add(Chip.suave(marcada ? "Marcada por ti" : "Entregada", Theme.exito()));
+        } else if (item.modified() >= now - 7 * 86_400L) {
             chips.add(Chip.suave("Nuevo", Theme.info()));
         }
 
-        if (item.isPending() && onEntregado != null) {
-            JButton entregado = enlace("Ya lo entregué");
-            entregado.setToolTipText("Lo subiste por fuera del aula: silenciarlo aquí");
+        if (item.isPending() || marcada) {
+            JButton entregado = enlace(marcada ? "No la he entregado" : "Ya la entregué");
+            entregado.setToolTipText(marcada ? "Volver a ponerla en Por entregar"
+                    : "La entregaste por fuera del aula: deja de avisarte. No entrega nada en el aula.");
             entregado.addActionListener(e -> onEntregado.run());
-            chips.add(entregado);
+            acciones.add(entregado);
         }
 
         if (item.url() != null && !item.url().isBlank()) {
             JButton abrir = new JButton("Abrir");
+            abrir.setToolTipText("Abrir en el aula");
             abrir.setFocusPainted(false);
             abrir.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            abrir.putClientProperty("JButton.buttonType", "borderless");
+            abrir.putClientProperty("JButton.buttonType", "roundRect");
             abrir.setForeground(Theme.ACENTO);
             abrir.addActionListener(e -> onOpen.run());
-            chips.add(abrir);
+            acciones.add(abrir);
         }
 
-        wrapper.add(chips);
+        JPanel columna = new JPanel();
+        columna.setOpaque(false);
+        columna.setLayout(new BoxLayout(columna, BoxLayout.Y_AXIS));
+        if (chips.getComponentCount() > 0) {
+            columna.add(chips);
+            columna.add(Box.createVerticalStrut(6));
+        }
+        columna.add(acciones);
+        wrapper.add(columna);
         return wrapper;
     }
 
@@ -155,7 +166,7 @@ public final class ItemCard extends FilaColor {
         boton.setOpaque(false);
         boton.setForeground(Theme.textMuted());
         boton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        boton.setFont(boton.getFont().deriveFont(Font.PLAIN, 10.5f));
+        boton.setFont(boton.getFont().deriveFont(Font.PLAIN, 11.5f));
         return boton;
     }
 
